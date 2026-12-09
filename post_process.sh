@@ -15,7 +15,9 @@ if [[ $# -eq 0 ]]; then
   exit 1
 fi
 
-if [[ -x "$ROOT/.venv/bin/python" ]]; then
+if [[ -n "${VIRTUAL_ENV:-}" && -x "${VIRTUAL_ENV:-}/bin/python" ]]; then
+  PYTHON="$VIRTUAL_ENV/bin/python"
+elif [[ -x "$ROOT/.venv/bin/python" ]]; then
   PYTHON="$ROOT/.venv/bin/python"
 elif [[ -x "$ROOT/venv/bin/python" ]]; then
   PYTHON="$ROOT/venv/bin/python"
