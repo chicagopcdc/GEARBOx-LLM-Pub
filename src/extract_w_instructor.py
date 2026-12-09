@@ -178,8 +178,8 @@ def export_results(summary_ic, summary_ec, best_run_idx_ic, best_run_idx_ec, fin
     # Write summary and final output as separate sheets
     with pd.ExcelWriter(output_excel_path) as writer:
         summary.to_excel(writer, sheet_name="Summary", index=False)
-        final_output_ic.to_excel(writer, sheet_name=f"Final_Output_Run{best_run_idx_ic}", index=False)
-        final_output_ec.to_excel(writer, sheet_name=f"Final_Output_Run{best_run_idx_ec}", index=False)
+        final_output_ic.to_excel(writer, sheet_name=f"Final_Output_IC_Run{best_run_idx_ic}", index=False)
+        final_output_ec.to_excel(writer, sheet_name=f"Final_Output_EC_Run{best_run_idx_ec}", index=False)
 
 def main():
     in_client = initiate_llm()
