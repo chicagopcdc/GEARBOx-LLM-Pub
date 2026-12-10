@@ -173,7 +173,40 @@ output folders. Its settings can be overridden from the environment:
 Each run writes `<id>_IC_run_<n>_<timestamp>.json`, `<id>_EC_run_<n>_<timestamp>.json`
 and `summary_<id>_run_<n>_<timestamp>.csv` to `OUTPUT_MULTIRUN_PATH`. When
 `N_REPEATS` is greater than 1, a majority-vote summary
-`<id>_summary_output_<timestamp>.xlsx` is also written to `OUTPUT_DATA_PATH`.
+`<id>_summary_output_<timestamp>.xlsx` is also written to `OUTPUT_DATA_PATH`
+(see below).
+
+### Summary spreadsheet
+
+One workbook is written per input file, after all of its runs finish. It is
+not written when `N_REPEATS` is 1. It has four sheets:
+
+| Sheet | Contents |
+|-------|----------|
+| `Summary` | One row per field across the runs. Columns: `Entity`, `Most_Common_Value_IC`, `Consistency_Rate_IC`, `Most_Common_Value_EC`, `Consistency_Rate_EC`. |
+| `Final_IC_Run<n>` | The inclusion-criteria answers of the best IC run (run `n`). Columns: `Entity`, `Exist`, `Value`, `Facts`. |
+| `Final_EC_Run<n>` | The same for the exclusion criteria. IC and EC pick their best run independently, so the two `n` can differ. |
+| `All_Runs` | Every run's IC and EC answers, one row per run and variable. Columns: `Run`, `Variable`, `Exist_IC`, `Value_IC`, `Exist_EC`, `Value_EC`. |
+
+How the values are computed:
+
+- **Majority vote.** `Summary` lists each `<variable>_exist` field and each
+  `<variable>` value field. For an `_exist` field the most common answer over
+  all runs wins. For a value field only the runs whose `_exist` answer matches
+  the winning `_exist` answer vote, so a value from a run that said the
+  variable was absent cannot win.
+- **Consistency rate.** The number of runs that gave the winning answer divided
+  by the total number of runs (1.0 means every run agreed). For value fields
+  that count also requires the run's `_exist` answer to match the winner.
+- **Best run.** Each run is scored by how many of the majority values it
+  matches. The highest score wins, and the earliest run wins a tie. The best
+  run is a real run, not a blend, so its sheet shows one run's raw answers.
+- **Empty cells.** `Value` is empty when `Exist` is `No`. `Facts` is always
+  empty (`[]`) while `answer_facts` generation is turned off in
+  `src/sheet_to_model.py`.
+
+To get the same merged IC/EC layout as `All_Runs` as CSV from the saved JSON
+files, without calling the LLM again, use the post-processing script below.
 
 ## Post-process results
 

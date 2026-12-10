@@ -163,7 +163,26 @@ def output_to_df(output):
     df = pd.DataFrame(rows)
     return df
 
-def export_results(summary_ic, summary_ec, best_run_idx_ic, best_run_idx_ec, final_output_ic, final_output_ec, file_name, output_dir):
+def all_runs_to_df(runs_ic, runs_ec):
+    """Every run's IC and EC answers side by side, one row per (run, variable)."""
+    rows = []
+    for run_number, (run_ic, run_ec) in enumerate(zip(runs_ic, runs_ec), start=1):
+        ic_dict = extract_ordered_dict(run_ic, "IC")
+        ec_dict = extract_ordered_dict(run_ec, "EC")
+        for var in list(ic_dict) + [v for v in ec_dict if v not in ic_dict]:
+            ic, ec = ic_dict.get(var, {}), ec_dict.get(var, {})
+            rows.append({
+                "Run": run_number,
+                "Variable": var,
+                "Exist_IC": ic.get("Exist_IC"),
+                "Value_IC": ic.get("Value_IC"),
+                "Exist_EC": ec.get("Exist_EC"),
+                "Value_EC": ec.get("Value_EC"),
+            })
+    return pd.DataFrame(rows, columns=["Run", "Variable", "Exist_IC", "Value_IC", "Exist_EC", "Value_EC"])
+
+def export_results(summary_ic, summary_ec, best_run_idx_ic, best_run_idx_ec, final_output_ic, final_output_ec,
+                   file_name, output_dir, runs_ic=None, runs_ec=None):
 
     output_dir = output_dir.rstrip(os.path.sep)
     os.makedirs(output_dir, exist_ok=True)
@@ -171,15 +190,21 @@ def export_results(summary_ic, summary_ec, best_run_idx_ic, best_run_idx_ec, fin
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     output_excel_path = os.path.join(output_dir, f"{file_name}_summary_output_{timestamp}.xlsx")
 
-    summary = pd.merge(summary_ic, summary_ec, on="Entity", suffixes=("_IC", "_EC"))
+    # Outer join: an entity found by only one of IC/EC must not be dropped from the summary.
+    summary = pd.merge(summary_ic, summary_ec, on="Entity", how="outer", suffixes=("_IC", "_EC"))
     final_output_ic = output_to_df(final_output_ic)
     final_output_ec = output_to_df(final_output_ec)
 
     # Write summary and final output as separate sheets
     with pd.ExcelWriter(output_excel_path) as writer:
         summary.to_excel(writer, sheet_name="Summary", index=False)
-        final_output_ic.to_excel(writer, sheet_name=f"Final_Output_Run{best_run_idx_ic}", index=False)
-        final_output_ec.to_excel(writer, sheet_name=f"Final_Output_Run{best_run_idx_ec}", index=False)
+        # IC and EC pick their best run independently, so the same run number can win both:
+        # the sheet names must differ or the second sheet overwrites the first.
+        final_output_ic.to_excel(writer, sheet_name=f"Final_IC_Run{best_run_idx_ic}", index=False)
+        final_output_ec.to_excel(writer, sheet_name=f"Final_EC_Run{best_run_idx_ec}", index=False)
+        # Every run, not just the best one, so no output is lost from the workbook.
+        if runs_ic is not None and runs_ec is not None:
+            all_runs_to_df(runs_ic, runs_ec).to_excel(writer, sheet_name="All_Runs", index=False)
 
 def main():
     in_client = initiate_llm()
@@ -208,7 +233,8 @@ def main():
             print(f"Best run for Exclusion Criteria: {best_run_idx_EC}")
 
             # Export results
-            export_results(summary_IC, summary_EC, best_run_idx_IC, best_run_idx_EC, best_output_IC, best_output_EC, file_name, OUTPUT_DIR_NAME)
+            export_results(summary_IC, summary_EC, best_run_idx_IC, best_run_idx_EC, best_output_IC, best_output_EC, file_name, OUTPUT_DIR_NAME,
+                           runs_ic=runs_ic, runs_ec=runs_ec)
 
         endtime = datetime.now()
         time_elapsed = endtime - starttime
