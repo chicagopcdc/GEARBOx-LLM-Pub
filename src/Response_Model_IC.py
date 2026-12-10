@@ -170,14 +170,14 @@ class Entity7(BaseModel):
     '''
     Extracted from the clinical trial eligibility document. Think step-by-step.
 	CRITICAL EXTRACTION RULES: If the text mentions **refractory disease** without a clear count (e.g., "1 episode", "2 relapses"), return `count_refractory = ">=1"`.
-	    - DO NOT infer the count of refractory disease based on:
-	      - Number of chemotherapy cycles
-	      - Number of salvage or induction therapy courses
-	      - Phrases like “refractory to at least one course of therapy”
+	- DO NOT infer the count of refractory disease based on:
+	- Number of chemotherapy cycles
+	- Number of salvage or induction therapy courses
+	- Phrases like “refractory to at least one course of therapy”
 	
-	    Example:
-	    - "Refractory to 2 prior regimens" → return ">=1"
-	    - "Had 2 relapses after being refractory" → return "2"
+	Example:
+	- "Refractory to 2 prior regimens" → return ">=1"
+	- "Had 2 relapses after being refractory" → return "2"
     '''
     count_refractory_exist: YesNo = Field(..., description="Does the eligibility criteria mention the occurrence of refractory disease?")
     count_refractory: str = Field(
@@ -325,13 +325,8 @@ class Entity15(BaseModel):
 class Entity16(BaseModel):
     '''
     Extracted from the clinical trial eligibility document. Think step-by-step.
-	CRITICAL EXTRACTION RULES: CNS-1 was defined as the absence of blasts on cytospin preparation, regardless of the number of white blood cells (WBCs). 
-	For CNS-2 it was the presence of <5/μL WBCs and cytospin positive for blasts or ≥5/μL WBCs with negative Steinherz-Bleyer algorithm. 
-	For CNS-3, the presence of ≥5/μL WBCs and cytospin positive for blasts and/or clinical signs of CNS leukemia (such as facial nerve palsy, brain/eye involvement, or hypothalamic syndrome) were considered.
-	CNS 1: WBCs/μL ≤5, RBCs/μL <10, Leukemic blasts: Absent
-	CNS 2: WBCs/μL ≤5, RBCs/μL <10, Leukemic blasts: Present
-	CNS 3: WBCs/μL >5, RBCs/μL <10, Leukemic blasts: Present
-	If no indication of the CNS status, return No even though CNS is mentioned.
+	CRITICAL EXTRACTION RULES: CNS 1 can be stated as CNS negative, and/or no CNS involvement.
+	CNS positive means either CNS 2 or CNS 3.
     '''
     cns_status_exist: YesNo = Field(..., description="Does the eligibility criteria mention CNS status?")
     cns_status: List[Cns_status] = Field(
@@ -654,18 +649,12 @@ class Entity36(BaseModel):
 class Entity37(BaseModel):
     '''
     Extracted from the clinical trial eligibility document. Think step-by-step.
-	CRITICAL EXTRACTION RULES: You must NOT infer "cytotoxic chemotherapy" from the presence of terms like:
-	    - "Chemotherapy"
-	    - "Radiotherapy"
-	    - "Investigational therapy"
-	    - "Induction chemotherapy"
-	    - "Salvage therapy"
+	CRITICAL EXTRACTION RULES: Chemotherapy usually referes to cytotoxic chemotherapy". But you must NOT infer "cytotoxic chemotherapy" from the presence of terms like: "Radiotherapy"
 	
-	    Only return `exp_cytotoxic_chemo_ever_exist = Yes` if the text **explicitly uses** the term "cytotoxic chemotherapy".
+	Only return `exp_cytotoxic_chemo_ever_exist = Yes` if the text **explicitly uses** the term "cytotoxic chemotherapy".
+	If only generic or ambiguous therapy terms are used (e.g., "radiotherapy"), return `No`.
 	
-	    If only generic or ambiguous therapy terms are used (e.g., "chemotherapy" or "salvage therapy"), return `No`.
-	
-	    This overrides any clinical assumptions.
+	This overrides any clinical assumptions.
     '''
     exp_cytotoxic_chemo_ever_exist: YesNo = Field(..., description="Does the eligibility criteria mention any prior exposure to cytotoxic chemotherapy (not including intrathecal cytotoxic chemotherapy, hydroxyurea, or corticosteroids)?")
     exp_cytotoxic_chemo_ever: YesNo = Field(
@@ -696,8 +685,7 @@ class Entity38(BaseModel):
 class Entity39(BaseModel):
     '''
     Extracted from the clinical trial eligibility document. Think step-by-step.
-	CRITICAL EXTRACTION RULES: 1. non-myelosuppressive therapy can indicate subject's the exposure to non-myelosuppressive anti-cancer agents.
-	2. Cytarabine and hydroxyurea are not non-myelosuppressive agents.
+	CRITICAL EXTRACTION RULES: Examples of non-myelosuppressive anti-cancer agents include corticosteroids, hydroxyurea, asparaginase products, vincristine, and bleomycin. Many immunotherapeutic agents are also non-myelosuppressive.
     '''
     exp_anticancer_nonmyelosupp_ever_exist: YesNo = Field(..., description="Does the eligibility criteria mention any prior exposure to non-myelosuppressive anti-cancer agents?")
     exp_anticancer_nonmyelosupp_ever: YesNo = Field(
@@ -713,7 +701,7 @@ class Entity39(BaseModel):
 class Entity40(BaseModel):
     '''
     Extracted from the clinical trial eligibility document. Think step-by-step.
-	CRITICAL EXTRACTION RULES: myelosuppressive therapy can indicate subject's the exposure to myelosuppressive anti-cancer agents.
+	CRITICAL EXTRACTION RULES: Agents including corticosteroids, hydroxyurea, asparaginase products, vincristine and bleomycin are not considered myelosuppressive. Many immunotherapeutic agents are also not myelosuppressive.
     '''
     exp_anticancer_myelosupp_ever_exist: YesNo = Field(..., description="Does the eligibility criteria mention any prior exposure to myelosuppressive anti-cancer agents?")
     exp_anticancer_myelosupp_ever: YesNo = Field(
@@ -1721,7 +1709,7 @@ class Entity105(BaseModel):
     exp_ivig_ever_exist: YesNo = Field(..., description="Does the eligibility criteria mention any prior exposure to Intravenous Immunoglobulin (IVIg) therapy?")
     exp_ivig_ever: YesNo = Field(
         ..., 
-        description="If so, is a patient with any prior exposure to  Intravenous Immunoglobulin (IVIg) therapy considered to be included? ")
+        description="If so, is a patient with any prior exposure to Intravenous Immunoglobulin (IVIg) therapy considered to be included? ")
 
     @model_validator(mode="after")
     def skip_if_not_exist(self, info: ValidationInfo) -> "Entity105":

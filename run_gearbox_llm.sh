@@ -1,33 +1,42 @@
 #!/usr/bin/env bash
-# ./run_gearbox_llm.sh
+# Run the GEARBOx LLM extraction.
+# Usage: ./run_gearbox_llm.sh
+# Any setting below can be overridden from the environment, e.g.
+#   INPUT_DATA_PATH=input/ N_REPEATS=3 ./run_gearbox_llm.sh
+# Run ./generate_response_model.sh first to create the Response_Model files.
+# LLM provider/credentials come from .env (see .env.example).
 
-# export DATA_SOURCE="local_file" # "google_sheet"
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
-# export GOOGLE_SPREADSHEET_ID="1hpPyjNbRXZFSSo6YwOYaDEZRhE43SROI6A6fs3rgoXc"
-# export GOOGLE_RANGE_NAME="'GEARBOx v5'!A1:F113"
+# Generated response models (outputs of generate_response_model.sh)
+export RESPONSE_MODEL_OUTPUT_PATH="${RESPONSE_MODEL_OUTPUT_PATH:-src/}"
+export OUTPUT_IC_PATH="${OUTPUT_IC_PATH:-Response_Model_IC.py}"
+export OUTPUT_EC_PATH="${OUTPUT_EC_PATH:-Response_Model_EC.py}"
 
-# export EXCEL_FILE_PATH="GEARBOx Ontology for LLM.xlsx"
-# export EXCEL_SHEET_NAME="GEARBOx v5"
+# Input and output locations
+export INPUT_DATA_PATH="${INPUT_DATA_PATH:-input/}"
+export OUTPUT_DATA_PATH="${OUTPUT_DATA_PATH:-output/}"
+export OUTPUT_MULTIRUN_PATH="${OUTPUT_MULTIRUN_PATH:-output/multi_run}"
 
-export RESPONSE_MODEL_OUTPUT_PATH="src/"
-export OUTPUT_IC_PATH="Response_Model_IC.py"
-export OUTPUT_EC_PATH="Response_Model_EC.py"
-# export OUTPUT_IC_PATH="Response_Model_IC_test.py"
-# export OUTPUT_EC_PATH="Response_Model_EC_test.py"
+# Number of repeated runs per input
+export N_REPEATS="${N_REPEATS:-3}"
 
-export INPUT_DATA_PATH="input_test/"
-export OUTPUT_DATA_PATH="output/"
-export OUTPUT_MULTIRUN_PATH="output/multi_run"
+for model in "$OUTPUT_IC_PATH" "$OUTPUT_EC_PATH"; do
+  if [[ "$model" = /* ]]; then
+    model_path="$model"
+  else
+    model_path="${RESPONSE_MODEL_OUTPUT_PATH%/}/$model"
+  fi
+  if [[ ! -f "$model_path" ]]; then
+    echo "Missing $model_path. Run ./generate_response_model.sh first." >&2
+    exit 1
+  fi
+done
 
-export N_REPEATS=1
+mkdir -p "$OUTPUT_DATA_PATH" "$OUTPUT_MULTIRUN_PATH"
 
-# CFG Parser Config
-CMD="./src/extract_w_instructor.py"
-
-# Run CFG Parser
-if ! python $CMD
-then
-  # rm -f "$OUTFILE"
-  echo "Failed to run GEARBOx LLM."
+if ! python ./src/extract_w_instructor.py; then
+  echo "Failed to run GEARBOx LLM." >&2
   exit 1
 fi

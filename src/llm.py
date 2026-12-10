@@ -4,7 +4,7 @@ from typing import TypeVar, Type
 from pydantic import BaseModel
 from enum import Enum
 import instructor
-from openai import AzureOpenAI
+from openai import AzureOpenAI, OpenAI
 from functools import partial
 from dotenv import load_dotenv
 
@@ -12,35 +12,39 @@ T = TypeVar("T", bound=BaseModel)
 
 load_dotenv()
 
-def initiate_llm():
-    api_version = os.environ.get('AZURE_OPENAI_API_VERSION')
-    api_key = os.environ.get('AZURE_OPENAI_API_KEY')
-    endpoint = os.environ.get('AZURE_OPENAI_API_ENDPOINT')
-    engine = os.environ.get('AZURE_OPENAI_API_DEPLOYMENT')
-    model = os.environ.get('AZURE_OPENAI_API_MODEL')
+def required_setting(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise ValueError(f"{name} environment variable must be set.")
+    return value
 
-    if api_key is None:
-        raise ValueError("AZURE_OPENAI_API_KEY environment variable is not set.")
 
-    # Create the Azure OpenAI client
-    client = AzureOpenAI(
-        api_version=api_version,
-        api_key=api_key,
-        azure_endpoint=endpoint,
-        azure_deployment=engine
-    )
-
-    # Patch the client with instructor
+def initiate_llm(*, azure_deployment_setting="AZURE_OPENAI_API_DEPLOYMENT", **defaults):
+    provider = os.environ.get("OPENAI_PROVIDER", "azure").strip().lower()
+    if provider == "azure":
+        api_key = required_setting("AZURE_OPENAI_API_KEY")
+        endpoint = required_setting("AZURE_OPENAI_API_ENDPOINT")
+        api_version = required_setting("AZURE_OPENAI_API_VERSION")
+        model = required_setting("AZURE_OPENAI_API_MODEL")
+        deployment = os.environ.get(azure_deployment_setting, "").strip() or None
+        client = AzureOpenAI(
+            api_version=api_version,
+            api_key=api_key,
+            azure_endpoint=endpoint,
+            azure_deployment=deployment,
+        )
+    elif provider == "openai":
+        api_key = required_setting("OPENAI_API_KEY")
+        model = required_setting("OPENAI_MODEL")
+        client = OpenAI(api_key=api_key)
+    else:
+        raise ValueError("OPENAI_PROVIDER must be 'azure' or 'openai'.")
+    # Reasoning models reject function tools (used by instructor) unless this is "none".
+    reasoning_effort = os.environ.get("OPENAI_REASONING_EFFORT", "").strip()
+    if reasoning_effort:
+        defaults["reasoning_effort"] = reasoning_effort
     client = instructor.patch(client)
-
-    # Optionally, create a partial function with default parameters
-    in_client = partial(
-        client.chat.completions.create,
-        model=model,
-    )
-
-    # print(in_client)
-    return in_client
+    return partial(client.chat.completions.create, model=model, **defaults)
 
 class GearboxLLM:
     def __init__(self, response_model: Type[T], client):
@@ -89,4 +93,3 @@ class GearboxLLM:
         
         except Exception as e:
             print(f"Error in output method: {str(e)}")
-

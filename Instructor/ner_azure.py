@@ -1,43 +1,10 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, ValidationError, ConfigDict
 from typing import List
-import os
-import instructor
 from enum import Enum
 import re
 import json
-from openai import AzureOpenAI
-from functools import partial
-
-# Define your Azure OpenAI configuration
-model = "gpt4o_cursor"
-engine = "gpt4o_cursor"
-endpoint = "https://gpt4o-xj.openai.azure.com/"
-
-api_version = "2024-02-15-preview"
-api_type = "azure"
-
-# key_name = "AZURE_KEY"
-api_key = 'YOUR-API-KEY'
-
-# Create the Azure OpenAI client
-client = AzureOpenAI(
-    api_version=api_version,
-    api_key=api_key,
-    azure_endpoint=endpoint,
-    azure_deployment=engine
-)
-
-# Patch the client with instructor
-client = instructor.patch(client)
-
-# Optionally, create a partial function with default parameters
-in_client = partial(
-    client.chat.completions.create,
-    model=model,
-    temperature=0,
-    max_retries=2  # Retries in case of API issues
-)
+from src.llm import initiate_llm
 
 app = FastAPI()
 
@@ -200,8 +167,11 @@ Return the entities as a JSON list with the fields specified. Ensure that the 'l
 \"\"\"
 """
 
-        # Use the Azure OpenAI client to generate the response
-        response = in_client(
+        response = initiate_llm(
+            azure_deployment_setting="AZURE_OPENAI_API_ENGINE",
+            temperature=0,
+            max_retries=2,
+        )(
             response_model=NERResponse,
             messages=[
                 {
