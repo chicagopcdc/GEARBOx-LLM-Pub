@@ -23,8 +23,13 @@ export OUTPUT_MULTIRUN_PATH="${OUTPUT_MULTIRUN_PATH:-output/multi_run}"
 export N_REPEATS="${N_REPEATS:-3}"
 
 for model in "$OUTPUT_IC_PATH" "$OUTPUT_EC_PATH"; do
-  if [[ ! -f "${RESPONSE_MODEL_OUTPUT_PATH}${model}" ]]; then
-    echo "Missing ${RESPONSE_MODEL_OUTPUT_PATH}${model}. Run ./generate_response_model.sh first." >&2
+  if [[ "$model" = /* ]]; then
+    model_path="$model"
+  else
+    model_path="${RESPONSE_MODEL_OUTPUT_PATH%/}/$model"
+  fi
+  if [[ ! -f "$model_path" ]]; then
+    echo "Missing $model_path. Run ./generate_response_model.sh first." >&2
     exit 1
   fi
 done

@@ -184,8 +184,8 @@ not written when `N_REPEATS` is 1. It has four sheets:
 | Sheet | Contents |
 |-------|----------|
 | `Summary` | One row per field across the runs. Columns: `Entity`, `Most_Common_Value_IC`, `Consistency_Rate_IC`, `Most_Common_Value_EC`, `Consistency_Rate_EC`. |
-| `Final_IC_Run<n>` | The inclusion-criteria answers of the best IC run (run `n`). Columns: `Entity`, `Exist`, `Value`, `Facts`. |
-| `Final_EC_Run<n>` | The same for the exclusion criteria. IC and EC pick their best run independently, so the two `n` can differ. |
+| `Final_Output_IC_Run<n>` | The inclusion-criteria answers of the best IC run (run `n`). Columns: `Entity`, `Exist`, `Value`, `Facts`. |
+| `Final_Output_EC_Run<n>` | The same for the exclusion criteria. IC and EC pick their best run independently, so the two `n` can differ. |
 | `All_Runs` | Every run's IC and EC answers, one row per run and variable. Columns: `Run`, `Variable`, `Exist_IC`, `Value_IC`, `Exist_EC`, `Value_EC`. |
 
 How the values are computed:

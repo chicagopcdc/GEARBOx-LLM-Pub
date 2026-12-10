@@ -200,8 +200,8 @@ def export_results(summary_ic, summary_ec, best_run_idx_ic, best_run_idx_ec, fin
         summary.to_excel(writer, sheet_name="Summary", index=False)
         # IC and EC pick their best run independently, so the same run number can win both:
         # the sheet names must differ or the second sheet overwrites the first.
-        final_output_ic.to_excel(writer, sheet_name=f"Final_IC_Run{best_run_idx_ic}", index=False)
-        final_output_ec.to_excel(writer, sheet_name=f"Final_EC_Run{best_run_idx_ec}", index=False)
+        final_output_ic.to_excel(writer, sheet_name=f"Final_Output_IC_Run{best_run_idx_ic}", index=False)
+        final_output_ec.to_excel(writer, sheet_name=f"Final_Output_EC_Run{best_run_idx_ec}", index=False)
         # Every run, not just the best one, so no output is lost from the workbook.
         if runs_ic is not None and runs_ec is not None:
             all_runs_to_df(runs_ic, runs_ec).to_excel(writer, sheet_name="All_Runs", index=False)

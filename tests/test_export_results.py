@@ -33,9 +33,9 @@ class ExportResultsTests(unittest.TestCase):
 
     def test_ic_and_ec_final_outputs_are_both_kept_when_the_same_run_wins(self):
         sheets = self.export(1, 1)
-        self.assertEqual(list(sheets), ["Summary", "Final_IC_Run1", "Final_EC_Run1", "All_Runs"])
-        self.assertEqual(sheets["Final_IC_Run1"].set_index("Entity").loc["age_min", "Value"], 1)
-        self.assertEqual(sheets["Final_EC_Run1"].set_index("Entity").loc["age_min", "Value"], 2)
+        self.assertEqual(list(sheets), ["Summary", "Final_Output_IC_Run1", "Final_Output_EC_Run1", "All_Runs"])
+        self.assertEqual(sheets["Final_Output_IC_Run1"].set_index("Entity").loc["age_min", "Value"], 1)
+        self.assertEqual(sheets["Final_Output_EC_Run1"].set_index("Entity").loc["age_min", "Value"], 2)
 
     def test_every_run_is_in_the_workbook_not_only_the_best(self):
         runs_ic = [_run(1), _run(2), _run(3)]
