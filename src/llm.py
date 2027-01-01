@@ -93,3 +93,4 @@ class GearboxLLM:
         
         except Exception as e:
             print(f"Error in output method: {str(e)}")
+            return {}  # callers iterate over every entity's answers
