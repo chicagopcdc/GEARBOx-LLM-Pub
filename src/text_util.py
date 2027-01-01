@@ -30,6 +30,9 @@ def split_criteria(text: str):
     # Find the split point
     split_token = "Exclusion Criteria:"
     if split_token not in text:
+        # Some trials write the header in another case, e.g. "EXCLUSION CRITERIA:"
+        text = re.sub(split_token, split_token, text, count=1, flags=re.IGNORECASE)
+    if split_token not in text:
         raise ValueError("Exclusion Criteria section not found in text")
     
     # Extract parts
